@@ -518,6 +518,54 @@ def make_charts(outdir):
                 log=log_axes,
             )
 
+    # 1b. Dense, greedy ON as individual graphs: its time is bimodal (on some
+    # graphs the greedy start is already maximum and Gabow stops after one
+    # search; on the others it needs one more iteration), so a median line
+    # jumps between the two groups. Greedy OFF and Edmonds stay median lines.
+    rng = np.random.default_rng(0)
+    for fam in [f for f in families if f.startswith("dense")]:
+        fig, ax = pp._new_chart(
+            f"Running Time - {family_title(fam)}",
+            "Gabow greedy ON: one dot per graph (hollow = greedy start already"
+            " maximum)",
+        )
+        for alg in ("gabow_off", "edmonds"):
+            xs, st = [], []
+            for n in sizes[fam]:
+                s = _stats(per_graph(times, fam, n, alg).values())
+                if s:
+                    xs.append(n)
+                    st.append(s)
+            errline(ax, xs, st, alg_style[alg], alg_style[alg]["label"])
+        span = max(sizes[fam]) - min(sizes[fam])
+        for hollow in (False, True):
+            px, py = [], []
+            for n in sizes[fam]:
+                og = ops_per_graph(ops, fam, n, "on")
+                for s, t in per_graph(times, fam, n, "gabow_on").items():
+                    if (int(og[s]["augmentations"]) == 0) == hollow:
+                        px.append(n + rng.uniform(-0.012, 0.012) * span)
+                        py.append(t)
+            ax.scatter(
+                px,
+                py,
+                s=55,
+                facecolors="white" if hollow else pp.BLUE,
+                edgecolors=pp.BLUE,
+                linewidths=1.8,
+                zorder=5,
+                label="Gabow (greedy ON), greedy already maximum"
+                if hollow
+                else "Gabow (greedy ON), needed a search",
+            )
+        finish(
+            fig,
+            ax,
+            f"time_{fam}_linear_points",
+            "Graph size [nodes]",
+            "Running time [sec]",
+        )
+
     # 2. Bound charts (ops and time), sparse and dense, greedy ON and OFF.
     def bound_series(fam, greedy, f):
         xs, st = [], []
