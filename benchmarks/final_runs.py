@@ -7,6 +7,7 @@ it is measured; on restart, finished rows are skipped. Run::
     python benchmarks/final_runs.py              # full run, then charts
     python benchmarks/final_runs.py --tiny       # small smoke test (results/final_tiny/)
     python benchmarks/final_runs.py --charts-only
+    python benchmarks/final_runs.py --config bigrun/config_full.json  # see load_config
 
 Graphs: 10 per (family, size), seeds 0-9; every algorithm runs on the same
 graph and the matching sizes are compared.
@@ -33,9 +34,11 @@ skipped for the rest of that size and all larger sizes of that family.
 
 import argparse
 import csv
+import json
 import math
 import multiprocessing as mp
 import os
+import platform
 import statistics
 import sys
 import time
@@ -153,8 +156,9 @@ class EdmondsRunner:
         self.conn = None
 
     def _start(self):
-        parent, child = mp.Pipe()
-        self.proc = mp.Process(target=_edmonds_worker, args=(child,), daemon=True)
+        ctx = mp.get_context("spawn")
+        parent, child = ctx.Pipe()
+        self.proc = ctx.Process(target=_edmonds_worker, args=(child,), daemon=True)
         self.proc.start()
         self.conn = parent
 
@@ -258,15 +262,30 @@ def plan(cfg):
 
 
 def log(msg):
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, flush=True)
 
 
 def run(cfg, store):
+    """Collect every missing row of the plan. With cfg["time_budget"]
+    (seconds), no new graph is started once the budget is used up; rerun
+    to continue."""
     runner = EdmondsRunner()
     mismatches = 0
+    budget = cfg.get("time_budget")
+    t_start = time.monotonic()
+    out_of_time = False
     try:
         for family, n, with_edmonds in plan(cfg):
+            if out_of_time:
+                break
             for seed in cfg["seeds"]:
+                if budget is not None and time.monotonic() - t_start > budget:
+                    log(
+                        f"time budget of {budget / 3600:.2f} h used up; stopping "
+                        f"before {family} n={n} seed={seed} (rerun to continue)"
+                    )
+                    out_of_time = True
+                    break
                 need_t = [
                     a
                     for a in ("edmonds", "gabow_on", "gabow_off")
@@ -423,6 +442,9 @@ def make_charts(outdir):
     charts = outdir / "charts"
     charts.mkdir(parents=True, exist_ok=True)
     times, ops = load(outdir)
+    if not times:
+        log("no results on disk yet; no charts written")
+        return
     families = sorted(
         {r["family"] for r in times}, key=lambda f: (f.startswith("dense"), f)
     )
@@ -817,24 +839,84 @@ TINY = {
 }
 
 
+def load_config(path):
+    """Read a JSON config. Keys (all optional, defaults from FULL):
+    outdir (relative to the config file), graphs_per_point, sparse_cs,
+    sparse_sizes, sparse_gabow_only, sparse_late, dense_ps, dense_sizes,
+    edmonds_timeout_min, time_budget_hours (null = no budget)."""
+    path = Path(path).resolve()
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    cfg = dict(FULL)
+    for key in (
+        "sparse_cs",
+        "sparse_sizes",
+        "sparse_gabow_only",
+        "sparse_late",
+        "dense_ps",
+        "dense_sizes",
+    ):
+        if key in raw:
+            cfg[key] = raw[key]
+    if "graphs_per_point" in raw:
+        cfg["seeds"] = list(range(raw["graphs_per_point"]))
+    if "edmonds_timeout_min" in raw:
+        cfg["edmonds_timeout"] = 60 * raw["edmonds_timeout_min"]
+    if raw.get("time_budget_hours") is not None:
+        cfg["time_budget"] = 3600 * raw["time_budget_hours"]
+    cfg["outdir"] = (path.parent / raw.get("outdir", "results")).resolve()
+    cfg["config_file"] = str(path)
+    return cfg
+
+
+def write_env(cfg):
+    """Record machine, Python, networkx and code version in env.json."""
+    commit = os.environ.get("GABOW_COMMIT")
+    for cand in (HERE / "COMMIT.txt", HERE.parent / "COMMIT.txt"):
+        if commit is None and cand.exists():
+            commit = cand.read_text(encoding="utf-8").strip()
+    env = {
+        "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "platform": platform.platform(),
+        "processor": platform.processor(),
+        "cpu_count": os.cpu_count(),
+        "python": sys.version,
+        "networkx_version": nx.__version__,
+        "networkx_file": nx.__file__,
+        "commit": commit,
+        "config": {k: (str(v) if isinstance(v, Path) else v) for k, v in cfg.items()},
+    }
+    (cfg["outdir"] / "env.json").write_text(json.dumps(env, indent=2) + "\n")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--tiny", action="store_true", help="small smoke test")
+    p.add_argument("--config", help="JSON config file (see load_config)")
     p.add_argument("--charts-only", action="store_true")
+    p.add_argument(
+        "--no-charts",
+        action="store_true",
+        help="collect only (no matplotlib needed); draw later with --charts-only",
+    )
     p.add_argument("--plan", action="store_true", help="print the run order")
     args = p.parse_args(argv)
-    cfg = TINY if args.tiny else FULL
+    if args.config:
+        cfg = load_config(args.config)
+    else:
+        cfg = TINY if args.tiny else FULL
     if args.plan:
         for step in plan(cfg):
             print(*step)
         return
     if not args.charts_only:
         store = Store(cfg["outdir"])
+        write_env(cfg)
         log(
             f"start; {len(store.times)} time rows and {len(store.ops)} ops rows on disk"
         )
         run(cfg, store)
-    make_charts(cfg["outdir"])
+    if not args.no_charts:
+        make_charts(cfg["outdir"])
 
 
 if __name__ == "__main__":
