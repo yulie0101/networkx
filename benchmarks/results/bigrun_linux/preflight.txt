@@ -1,0 +1,60 @@
+=== Preflight 2026-10-21 15:28:36 IDT ===
+
+--- OS
+distro: Ubuntu 24.04.4 LTS
+kernel: Linux 7.0.0-38-generic x86_64
+user: <user>   home: /home/<user>
+uptime/load:  15:28:36 up 7 days,  2:55,  3 users,  load average: 0.90, 0.56, 0.34
+logged-in users: 1
+
+--- CPU
+Architecture:                            x86_64
+CPU(s):                                  20
+Model name:                              Intel(R) Core(TM) Ultra 7 265K
+Thread(s) per core:                      1
+Core(s) per socket:                      20
+Socket(s):                               1
+CPU(s) scaling MHz:                      121%
+CPU max MHz:                             4000.0000
+NUMA node(s):                            1
+nproc (usable cores): 20
+
+--- Memory
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       5.2Gi       583Mi       607Mi        57Gi        56Gi
+Swap:           74Gi       1.6Mi        74Gi
+ulimit -v (virtual memory limit): unlimited
+
+--- Disk (this directory and $HOME)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p5  749G  137G  575G  20% /home
+
+--- Python
+python3 -> /home/<user>/anaconda3/bin/python3: Python 3.14.6
+python3.12 -> /usr/bin/python3.12: Python 3.12.3
+python -> /home/<user>/anaconda3/bin/python: Python 3.14.6
+pip: pip 26.1.2 from /home/<user>/anaconda3/lib/python3.14/site-packages/pip (python 3.14)
+venv: works
+pip inside a new venv: works
+system python module numpy: 2.4.6 (/home/<user>/anaconda3/lib/python3.14/site-packages/numpy/__init__.py)
+system python module matplotlib: 3.11.0 (/home/<user>/anaconda3/lib/python3.14/site-packages/matplotlib/__init__.py)
+system python module networkx: 3.6.1 (/home/<user>/anaconda3/lib/python3.14/site-packages/networkx/__init__.py)
+
+--- Tools
+git: /usr/bin/git
+uv: not found
+curl: /home/<user>/anaconda3/bin/curl
+wget: /usr/bin/wget
+tar: /usr/bin/tar
+nohup: /usr/bin/nohup
+screen: not found
+tmux: not found
+
+--- Internet
+https://pypi.org/simple/pip/: reachable (HTTP 200)
+https://files.pythonhosted.org: reachable (HTTP 404)
+https://github.com: reachable (HTTP 200)
+https://astral.sh/uv/install.sh: reachable (HTTP 301)
+proxy env: http_proxy= https_proxy=
+
+=== End of preflight ===

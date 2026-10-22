@@ -1,0 +1,15 @@
+=== setup 2026-10-21 15:32:52 IDT in /home/<user>/Matching_problem/gabow_bigrun ===
+package commit: 1042eff6e48c412e3e415a443113eb558b342b71 (add-gabow-maximum-cardinality-matching)
+system python: /home/<user>/anaconda3/bin/python3 Python 3.14.6
+internet (pypi.org): yes
+using Python >= 3.12: /usr/bin/python3.12 (Python 3.12.3)
+
+mode: installed (.venv, Python >= 3.12)
+python: /home/<user>/Matching_problem/gabow_bigrun/.venv/bin/python (Python 3.12.3)
+networkx: 3.7rc0.dev0 from /home/<user>/Matching_problem/gabow_bigrun/.venv/lib/python3.12/site-packages/networkx/__init__.py
+quick correctness check: 30 random graphs OK
+numpy 2.5.4 / matplotlib 3.11.2
+
+=== setup OK ===
+run_env.sh written (PY=/home/<user>/Matching_problem/gabow_bigrun/.venv/bin/python, PYTHONPATH=<none>, charts=yes)
+Next: ./run.sh config_smoke.json --foreground   (1-2 minutes)

@@ -1,0 +1,20 @@
+# 2026-10-21 15:33:39 <host>  commit 1042eff6e48c412e3e415a443113eb558b342b71 (add-gabow-maximum-cardinality-matching)
+# /home/<user>/Matching_problem/gabow_bigrun/.venv/bin/python -u /home/<user>/Matching_problem/gabow_bigrun/bench/final_runs.py --config /home/<user>/Matching_problem/gabow_bigrun/config_smoke.json
+# PYTHONPATH=
+2026-10-21 15:33:39 start; 0 time rows and 0 ops rows on disk
+2026-10-21 15:33:40 done sparse_m3n n=200
+2026-10-21 15:33:40 done sparse_m10n n=200
+2026-10-21 15:33:40 done dense_p50 n=50
+2026-10-21 15:33:40 done dense_p100 n=50
+2026-10-21 15:33:40 done sparse_m3n n=500
+2026-10-21 15:33:41 done sparse_m10n n=500
+2026-10-21 15:33:41 done dense_p50 n=100
+2026-10-21 15:33:41 done dense_p100 n=100
+2026-10-21 15:33:42 done dense_p50 n=200
+2026-10-21 15:33:43 done dense_p100 n=200
+2026-10-21 15:33:45 done sparse_m3n n=5000
+2026-10-21 15:33:48 done sparse_m10n n=5000
+2026-10-21 15:33:49 done sparse_m3n n=1000
+2026-10-21 15:33:50 done sparse_m10n n=1000
+2026-10-21 15:33:50 collection finished; size mismatches: 0
+2026-10-21 15:33:54 charts written to /home/<user>/Matching_problem/gabow_bigrun/results_smoke/charts

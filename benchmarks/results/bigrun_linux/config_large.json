@@ -1,0 +1,13 @@
+{
+  "_comment": "Larger than the laptop run; choose after preflight. Sparse Edmonds up to 40,000 nodes (roughly 10-30 min per graph at 40,000, so up to about 15 h for that size alone), Gabow only up to 500,000 nodes; dense up to 3,000 nodes (a complete graph on 3,000 nodes has 4.5 million edges: plan for about 10 GB of free RAM). Stops starting new graphs after 48 h; rerun to continue.",
+  "outdir": "results_large",
+  "graphs_per_point": 10,
+  "sparse_cs": [3, 5, 10],
+  "sparse_sizes": [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 40000],
+  "sparse_gabow_only": [50000, 100000, 200000, 500000],
+  "sparse_late": 4,
+  "dense_ps": [0.25, 0.5, 0.75, 1.0],
+  "dense_sizes": [100, 200, 400, 600, 800, 1000, 1500, 2000, 3000],
+  "edmonds_timeout_min": 45,
+  "time_budget_hours": 48
+}
