@@ -479,7 +479,8 @@ def make_charts(outdir):
             label=label,
         )
 
-    def finish(fig, ax, name, xlabel, ylabel, log=False):
+    def finish(fig, ax, name, xlabel, ylabel, log=False, xlog=False):
+        """log: both axes logarithmic. xlog: only the x-axis (y from 0)."""
         ax.set_xlabel(xlabel, fontsize=16)
         ax.set_ylabel(ylabel, fontsize=16)
         if log:
@@ -487,7 +488,10 @@ def make_charts(outdir):
             ax.set_yscale("log")
             ax.grid(axis="y", which="both", color="#eeeeee")
         else:
-            ax.set_xlim(left=0)
+            if xlog:
+                ax.set_xscale("log")
+            else:
+                ax.set_xlim(left=0)
             ax.set_ylim(bottom=0)
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"{v:,.0f}"))
         handles, labels = ax.get_legend_handles_labels()
@@ -588,6 +592,49 @@ def make_charts(outdir):
             "Running time [sec]",
         )
 
+    # 1c. Sparse speedup: median over graphs of Edmonds time / Gabow time on
+    # the same graph, at every size where Edmonds ran.
+    sparse_fams = [f for f in families if f.startswith("sparse")]
+    if sparse_fams:
+        fig, ax = pp._new_chart(
+            "Speedup over Edmonds - Sparse graphs",
+            "Median over graphs of Edmonds time / Gabow time on the same graph;"
+            " solid = greedy ON, dashed = greedy OFF",
+        )
+        for fam, col in zip(sparse_fams, type_colors):
+            lbl = family_title(fam).split("(")[1].rstrip(")")
+            for alg, ls, marker, gtxt in (
+                ("gabow_on", "-", "o", "greedy ON"),
+                ("gabow_off", "--", "s", "greedy OFF"),
+            ):
+                xs, ys = [], []
+                for n in sizes[fam]:
+                    ed = per_graph(times, fam, n, "edmonds")
+                    gb = per_graph(times, fam, n, alg)
+                    ratios = [ed[s] / gb[s] for s in ed if s in gb and gb[s] > 0]
+                    if ratios:
+                        xs.append(n)
+                        ys.append(statistics.median(ratios))
+                if xs:
+                    ax.plot(
+                        xs,
+                        ys,
+                        color=col,
+                        linestyle=ls,
+                        marker=marker,
+                        linewidth=3,
+                        markersize=8,
+                        label=f"{lbl}, {gtxt}",
+                    )
+        finish(
+            fig,
+            ax,
+            "speedup_sparse",
+            "Graph size [nodes]",
+            "Speedup (Edmonds time / Gabow time)",
+            xlog=True,
+        )
+
     # 2. Bound charts (ops and time), sparse and dense, greedy ON and OFF.
     def bound_series(fam, greedy, f):
         xs, st = [], []
@@ -662,7 +709,8 @@ def make_charts(outdir):
                         first = (xs[0], st[0][0], xs[-1])
                 if key == "a_iterations" and first:
                     n0, y0, n1 = first
-                    xx = np.linspace(n0, n1, 200)
+                    space = np.geomspace if kind == "sparse" else np.linspace
+                    xx = space(n0, n1, 200)
                     ax.plot(
                         xx,
                         y0 * np.sqrt(xx / n0),
@@ -677,6 +725,7 @@ def make_charts(outdir):
                     f"bound_{kind}_{key}_greedy_{greedy}",
                     "Graph size [nodes]",
                     ylabel,
+                    xlog=kind == "sparse",
                 )
 
     # 3. Worst case from the existing chains data (authors' edge-scan start).
